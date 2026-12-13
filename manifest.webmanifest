@@ -1,0 +1,17 @@
+{
+  "name": "Asistencia Lava Tap",
+  "short_name": "Asistencia",
+  "description": "Pase de lista diario y quincenas de Lava Tap Limpieza",
+  "start_url": "./index.html#hoy",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#0d9488",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

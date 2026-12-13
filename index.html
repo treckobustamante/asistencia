@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d9488">
+<title>Asistencia Lava Tap</title>
+<meta name="claude:search" content="App móvil para pasar lista diaria a empleados de limpieza, con quincenas de fechas libres, días trabajados, pago extra (P. EXT), incapacidades, altas y bajas de personal, imagen del reporte de nómina y exportación a Excel. Diseño limpio en verde azulado con navegación inferior, tarjetas y hojas deslizables. Parecida a un control de asistencia o checador de nómina.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f5f7fb;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#e5e9f0;
+  --accent:#0d9488;--accent-soft:#ccfbf1;--accent-ink:#115e59;
+  --danger:#dc2626;--shadow:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.05);
+  --radius:16px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1120;--card:#141c2f;--text:#e5e9f0;--muted:#94a3b8;--line:#243049;
+  --accent:#2dd4bf;--accent-soft:#134e4a;--accent-ink:#99f6e4;--shadow:none;
+}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+#app{max-width:640px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:8px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.sub a{color:var(--accent);font-weight:600;text-decoration:none}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;
+  color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;border-radius:12px}
+nav.tabs a.on{color:var(--accent)}
+nav.tabs a.on svg{background:var(--accent-soft);border-radius:999px}
+nav.tabs svg{width:56px;height:28px;padding:4px 16px;transition:background .2s}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;
+  font-weight:600;background:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn{color:#042f2e}}
+.btn.ghost{background:var(--accent-soft);color:var(--accent-ink)}
+.btn.plain{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.btn.block{width:100%}
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(84px + env(safe-area-inset-bottom));
+  width:56px;height:56px;border-radius:18px;background:var(--accent);color:#fff;box-shadow:0 6px 20px rgba(13,148,136,.35);
+  display:flex;align-items:center;justify-content:center;z-index:15}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none}
+
+.datebar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.datebar .card{flex:1;padding:10px 14px;text-align:center;font-weight:600;position:relative}
+.datebar input{position:absolute;inset:0;opacity:0;width:100%}
+.today-chip{font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-left:6px}
+
+.progress{padding:16px;margin-bottom:12px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 14px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+
+.list{display:flex;flex-direction:column;gap:8px}
+.item{padding:12px 14px;display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.avatar{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.pend{border:1.5px dashed var(--line);color:var(--muted);font-weight:600}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:10px;outline:none;font-size:16px}
+.search:focus{border-color:var(--accent)}
+.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--text);color:var(--card);border-color:var(--text)}
+.seg{display:flex;background:var(--line);padding:4px;border-radius:12px;margin-bottom:12px}
+.seg button{flex:1;padding:8px;border-radius:9px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty svg{width:56px;height:56px;opacity:.5;margin-bottom:8px}
+.section-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:20px 4px 8px}
+.banner{padding:12px 14px;border-radius:12px;background:#dcfce7;color:#166534;font-size:14px;font-weight:600;margin-bottom:12px}
+@media (prefers-color-scheme:dark){.banner{background:#14532d;color:#bbf7d0}}
+
+.score{text-align:right;flex:none}
+.score b{font-size:22px;letter-spacing:-.02em}
+.check{display:inline-flex;width:22px;height:22px;border-radius:99px;background:#16a34a;color:#fff;align-items:center;justify-content:center;vertical-align:middle}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.pext{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:800}
+@media (prefers-color-scheme:dark){.pext{background:#4c0519;color:#fecdd3}}
+.item.baja{background:#fff7ed;border-color:#fed7aa}
+@media (prefers-color-scheme:dark){.item.baja{background:#331a0b;border-color:#7c2d12}}
+
+.tablewrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:65vh}
+table.grid{border-collapse:separate;border-spacing:0;font-size:13px}
+table.grid th,table.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;text-align:center;min-width:34px;height:36px}
+table.grid thead th{position:sticky;top:0;background:#fbcfe8;color:#831843;z-index:2;font-weight:700;line-height:1.1;padding:4px 0}
+table.grid thead th.plainh{background:var(--card);color:var(--text)}
+table.grid .name{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;padding:0 10px;min-width:150px;max-width:150px;font-weight:600}
+table.grid thead .name{z-index:3}
+table.grid .sun{background:rgba(34,197,94,.16)}
+table.grid thead th.sun{background:#86efac;color:#14532d}
+table.grid td.cell{font-weight:800;font-size:15px;cursor:pointer}
+table.grid td.off{color:var(--line)}
+table.grid .tot{font-weight:800;min-width:46px;background:var(--accent-soft);color:var(--accent-ink)}
+table.grid tr.baja td{background:rgba(251,146,60,.18)}
+
+.reporte img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#fff}
+
+.scrim{position:fixed;inset:0;background:rgba(2,6,23,.45);z-index:40;opacity:0;transition:opacity .2s}
+.scrim.show{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:24px 24px 0 0;
+  max-width:640px;margin:0 auto;padding:10px 20px calc(24px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;
+  transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sheet.show{transform:none}
+.grabber{width:40px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.claves{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.clave{padding:14px 12px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;border:2px solid transparent}
+.clave .sym{font-size:24px;line-height:1}
+.clave.sel{border-color:currentColor}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+input.in,select.in{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);outline:none;font-size:16px}
+input.in:focus{border-color:var(--accent)}
+.actions{display:flex;gap:10px;margin-top:20px}
+.actions .btn{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:10px;border:3px solid transparent}
+.swatch.sel{border-color:var(--text)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.toggle input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.stats div{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:11px;color:var(--muted);font-weight:600}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);font-size:22px;font-weight:700}
+.stepper output{min-width:40px;text-align:center;font-size:22px;font-weight:800}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:80;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.qcard{padding:16px;display:block;width:100%;text-align:left;text-decoration:none;color:inherit}
+.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink)}
+.dlg{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,6,23,.5)}
+.dlg>div{background:var(--card);border-radius:20px;padding:20px;max-width:380px;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs"></nav>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script>
+{
+/* ===================== Datos iniciales ===================== */
+const KEY = 'asistencia-lavatap-v1';
+const VERSION = 2;
+const PALETTE = ['#16a34a','#dc2626','#9333ea','#64748b','#2563eb','#b91c1c','#d97706','#db2777','#0891b2'];
+// [credencial, nombre, fecha de baja (opcional)] — tomado de la nómina #23
+const SEED_EMP = [
+[616,"Muciño González Oscar"],[630,"Teófilo Carrera Felícitas"],[905,"Hernández Romero Victoria"],[1602,"Castañeda Amacende Maribel"],
+[10642,"Pérez Ayala Ana Laura"],[16185,"Camacho Campos Patricia"],[18017,"Bernal Alarcón Jorge Agustín"],[18839,"Vela González Ana Luz"],
+[21075,"Mojica Garduño Cecilia"],[8987,"Olivera Morales Isela"],[23886,"Vivian Rodríguez Samuel"],[2401,"Porcayo Acosta Laura Mirna"],
+[30036,"Domínguez Varela Oliva"],[33827,"Arista Godínez Luz"],[35740,"Martínez Delgado Martha"],[37558,"Escalante López María Teresa"],
+[38693,"González Juárez María de Lourdes"],[44833,"González Domínguez Ismael"],[45336,"Miranda Cruz Gricelda"],[46620,"Ortiz Alvarado Paola"],
+[47282,"Ledezma Gómez José Martín"],[48297,"Cruz Gómez María del Carmen"],[48907,"Valentín González Karen Itzel"],[49175,"Arellano Sánchez Antonia"],
+[49242,"Anzo Franco José"],[49635,"Cornelio León Rosalinda"],
+[49845,"Ramírez Salgado Cruz"],[50174,"Navarro Ronquillo Ma. Eugenia"],[51027,"Flores Cuevecha Benito"],[51794,"Alvarado Vázquez Velia"],
+[52329,"Rodríguez Islas Lorena"],[52481,"León Villalba Alicia"],[52674,"Martínez Alvarado Alicia"],[52932,"Prado Cruz Adela"],
+[53371,"Flores Anastacio María Guadalupe"],[53680,"Gutiérrez Domínguez Ma. Guadalupe"],[53732,"Aguilar Ávila Liliana"],[53992,"Bernal Fuentes Gloria"],
+[53544,"Hernández Rojas Lucrecia"],[54122,"Álvarez Pérez Alejandra"],[54164,"Félix Quiroz Andrea Fernanda"],[54174,"Valdez Martínez Ruth"],
+[54215,"Baltazar Mendoza Lucía"],[54322,"Olivera López Lidia"],[54395,"Galván Rosas Alejandra"],[54486,"Reyes Sánchez Adriana"],
+[54668,"Arvizu Moreno Beatriz"],[54718,"Martínez García Areli"],[54765,"Méndez Estrella Adriana"],[54803,"Flores Lugo Josefa"],
+[54738,"Dávila Vargas Livia Dolores"],[54877,"Gregorio Reyes Yolia"],
+[54929,"Santos Barranco Berenice"],[55014,"Ruiz Arévalo Hilda Rebeca"],[55027,"Hernández González Judith"],[55036,"Cruz Márquez Laura"],
+[55121,"Castillo Gutiérrez Joaquín"],[55286,"Arriaga Paredes José Manuel"],[55304,"Dueñas Ochoa Gwendy Mariela"],[55344,"Ramírez Sánchez Elizabeth"],
+[55345,"Ramírez Sánchez María Fernanda"],[55392,"García Piña Brenda"],[55614,"López Martínez Bertha Fabiola"],[55673,"Figueroa Cáceres José Manuel"],
+[55758,"Zaide Ruiz del Rosario"],[55764,"Dávila Reyes Arleth Yamilet"],[55780,"Antonio Cornelio Rosario Lizeth"],[55799,"Asencio Colorado Jhonny"],
+[55803,"Téllez Vázquez Reyna"],[55804,"Santillán Toxqui Daniel"],[55823,"Colín Tejeda Mercedes"],[55828,"García Ortega Luis Antonio"],
+[55845,"Mata Albarrán Ángel Gael"],[55856,"García Villanueva Paola"],[55872,"De la Cruz María Teresa"],[55878,"Oliver Villa Ángel Giovanni"],
+[55882,"Lima Vázquez Rocío"],[55896,"Salazar Rosas Marisela"],
+[55917,"Morales Granados José Luis"],[55927,"González Gallegos Jazmín"],[56009,"Cruz Martínez Valeria"],[56024,"Félix Quiroz Carolina"],
+[56047,"Jiménez Juárez Gabriela"],[54496,"Bautista Curiel Mario"],[56059,"Solís Muñoz Esperanza"],[56096,"Blanco Peralta Sandra Lorena"],
+[56098,"Hernández Rodríguez Rosaura"],[56027,"López Cruz Joana María"],[56037,"Castro Bermúdez Juana","2026-12-08"],[48804,"Nieto Enríquez Hilda","2026-12-08"],
+[12971,"Lardizábal Osorio Ma. Dalina"],[54766,"Quiroz López Filomena"],[56145,"Contreras Morales Hilda"],[56152,"García Salazar María Flor del Rosario"]
+];
+const SEED_CLAVES = [
+  {code:'A',  nombre:'Asistencia',  simbolo:'/', color:'#16a34a', peso:1, extra:0, rompe:false, forma:'diag'},
+  {code:'PE', nombre:'Pago extra',  simbolo:'◣', color:'#b91c1c', peso:1, extra:1, rompe:false, forma:'tri'},
+  {code:'F',  nombre:'Falta',       simbolo:'F', color:'#dc2626', peso:0, extra:0, rompe:true,  forma:'texto'},
+  {code:'I',  nombre:'Incapacidad', simbolo:'I', color:'#9333ea', peso:0, extra:0, rompe:true,  forma:'texto'},
+  {code:'D',  nombre:'Descanso',    simbolo:'D', color:'#64748b', peso:0, extra:0, rompe:false, forma:'texto'},
+  {code:'V',  nombre:'Vacaciones',  simbolo:'V', color:'#2563eb', peso:0, extra:0, rompe:false, forma:'texto'},
+];
+const DEF_CONFIG = {turno:'Ambos', contrato:'Torres Elektra', clave:'ELE-045'};
+const uid = () => Math.random().toString(36).slice(2,10);
+
+function nuevaBase(){
+  return {version:1, orden:'desc', config:{...DEF_CONFIG}, empleados:[], claves:SEED_CLAVES.map(c=>({...c})), registros:{}, quincenas:[]};
+}
+// Lleva datos guardados de versiones anteriores a la actual sin perder nada
+function migrar(d){
+  d.registros = d.registros || {}; d.quincenas = d.quincenas || []; d.empleados = d.empleados || [];
+  d.claves = d.claves && d.claves.length ? d.claves : SEED_CLAVES.map(c=>({...c}));
+  d.orden = d.orden || 'desc';
+  d.config = Object.assign({...DEF_CONFIG}, d.config||{});
+  if((d.version||1) < 2){
+    const usadas = new Set(); Object.values(d.registros).forEach(r=>Object.values(r).forEach(c=>usadas.add(c)));
+    if(!usadas.has('DT')) d.claves = d.claves.filter(c=>c.code!=='DT');
+    if(!d.claves.some(c=>c.code==='PE')) d.claves.splice(1,0,{...SEED_CLAVES[1]});
+    SEED_CLAVES.forEach(sc=>{ if(!d.claves.some(c=>c.code===sc.code)) d.claves.push({...sc}); });
+    d.claves.forEach(c=>{
+      const s = SEED_CLAVES.find(x=>x.code===c.code);
+      if(c.extra===undefined) c.extra = s ? s.extra : 0;
+      if(!c.forma) c.forma = s ? s.forma : 'texto';
+      if(c.code==='I' && c.color==='#ea580c') c.color='#9333ea';
+    });
+    const creds = new Set(d.empleados.map(e=>e.cred));
+    SEED_EMP.forEach(([cred,nombre,baja])=>{
+      if(!creds.has(String(cred))) d.empleados.push({id:uid(),cred:String(cred),nombre,alta:'2026-11-01',baja:baja||null});
+      else if(baja){ const e=d.empleados.find(x=>x.cred===String(cred)); if(e && !e.baja) e.baja=baja; }
+    });
+    d.quincenas.forEach(q=>{ q.ajustes = q.ajustes || {}; });
+    if(!d.quincenas.length) d.quincenas.push({id:uid(), numero:24, nombre:'', inicio:'2026-12-09', fin:'2026-12-24', ...DEF_CONFIG, ajustes:{}});
+    d.version = 2;
+  }
+  return d;
+}
+function load(){
+  try{ const s = localStorage.getItem(KEY); if(s) return migrar(JSON.parse(s)); }catch(e){}
+  return migrar(nuevaBase());
+}
+let db = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('No se pudo guardar'); } }
+save();
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+
+/* ===================== Fechas ===================== */
+const pad = n => String(n).padStart(2,'0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const todayISO = () => iso(new Date());
+const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const LETRA = ['D','L','M','M','J','V','S'];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtLargo = s => { const d=parse(s); return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`; };
+const fmtCorto = s => { const d=parse(s); return `${d.getDate()} ${MESES[d.getMonth()]}`; };
+const fmtRango = (a,b) => `${fmtCorto(a)} – ${fmtCorto(b)} ${parse(b).getFullYear()}`;
+const esDomingo = s => parse(s).getDay()===0;
+function rangoDias(a,b){ const out=[]; let s=a; while(s<=b){ out.push(s); s=addDays(s,1); } return out; }
+
+/* ===================== Lógica ===================== */
+const clave = code => db.claves.find(c=>c.code===code);
+const activoEn = (e,dia) => e.alta<=dia && (!e.baja || e.baja>=dia);
+const activoEnRango = (e,a,b) => e.alta<=b && (!e.baja || e.baja>=a);
+const reg = (dia,id) => (db.registros[dia]||{})[id];
+function setReg(dia,id,code){
+  db.registros[dia] = db.registros[dia] || {};
+  if(code) db.registros[dia][id]=code; else delete db.registros[dia][id];
+  save();
+}
+const byNombre = (a,b) => a.nombre.localeCompare(b.nombre,'es');
+const byCred = (a,b) => { const x=a.cred.localeCompare(b.cred,'es',{numeric:true}); return (db.orden==='asc'?x:-x) || byNombre(a,b); };
+const iniciales = n => n.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tint = (hex,a) => { const n=parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
+const quincenaDe = dia => db.quincenas.find(q=>q.inicio<=dia && q.fin>=dia);
+const tituloQ = q => q.numero ? `Nómina #${q.numero}` : (q.nombre || 'Quincena');
+const ajuste = (q,id) => (q.ajustes = q.ajustes||{}, q.ajustes[id] = q.ajustes[id]||{pext:0,nota:''});
+
+// Totales de un empleado en una quincena. Los domingos no cuentan como día laborable.
+function calcula(q, e){
+  const dias = rangoDias(q.inicio,q.fin);
+  const laborables = dias.filter(d=>!esDomingo(d)).length;
+  let total=0, pext=0, rompe=false, pend=0, activosLab=0; const cuenta={};
+  dias.forEach(d=>{
+    if(!activoEn(e,d)) return;
+    const dom = esDomingo(d);
+    if(!dom) activosLab++;
+    const c = reg(d,e.id);
+    if(!c){ if(!dom) pend++; return; }
+    const k = clave(c); if(!k) return;
+    total += Number(k.peso)||0; pext += Number(k.extra)||0;
+    if(k.rompe) rompe = true;
+    cuenta[c]=(cuenta[c]||0)+1;
+  });
+  const aj = (q.ajustes||{})[e.id] || {};
+  const pextAj = Number(aj.pext)||0;
+  const completa = !rompe && pend===0 && activosLab===laborables && total>=laborables;
+  return {e,total,pextDias:pext,pextAj,pext:pext+pextAj,completa,cuenta,pend,nota:aj.nota||'',baja:!!(e.baja && e.baja<=q.fin)};
+}
+function resumenQuincena(q){
+  const dias = rangoDias(q.inicio,q.fin);
+  const filas = db.empleados.filter(e=>activoEnRango(e,q.inicio,q.fin)).sort(byCred).map(e=>calcula(q,e));
+  return {dias,filas};
+}
+
+/* ===================== UI base ===================== */
+const $app = document.getElementById('app');
+const ICON = {
+  hoy:'<path d="M8 2v3M16 2v3M3.5 9h17M5 4.5h14A1.5 1.5 0 0 1 20.5 6v13A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="m8.5 14.5 2.2 2.2 4.8-4.7"/>',
+  quincenas:'<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>',
+  empleados:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
+  ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  left:'<path d="m15 18-6-6 6-6"/>', right:'<path d="m9 18 6-6-6-6"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  download:'<path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/>',
+  share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
+  back:'<path d="M19 12H5m0 0 6 6m-6-6 6-6"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/>',
+};
+const svg = (n,size=24,sw=2) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000); }
+function confirmar(msg, ok='Sí, continuar', peligro=false){
+  return new Promise(res=>{
+    const d=document.createElement('div'); d.className='dlg';
+    d.innerHTML=`<div><p style="margin:0 0 16px;line-height:1.45">${esc(msg)}</p><div class="actions" style="margin-top:0"><button class="btn plain" data-r="0">Cancelar</button><button class="btn" data-r="1" ${peligro?'style="background:var(--danger);color:#fff"':''}>${esc(ok)}</button></div></div>`;
+    d.onclick=e=>{ const r=e.target.closest('[data-r]'); if(r||e.target===d){ d.remove(); res(!!(r&&r.dataset.r==='1')); } };
+    document.body.append(d);
+  });
+}
+function vibrar(){ try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} }
+
+function openSheet(html, mount){
+  closeSheet(true);
+  const scrim = document.createElement('div'); scrim.className='scrim';
+  const sh = document.createElement('div'); sh.className='sheet'; sh.innerHTML = '<div class="grabber"></div>'+html;
+  document.body.append(scrim,sh);
+  requestAnimationFrame(()=>{scrim.classList.add('show');sh.classList.add('show');});
+  scrim.onclick = ()=>closeSheet();
+  mount && mount(sh);
+}
+function closeSheet(now){
+  document.querySelectorAll('.sheet,.scrim').forEach(el=>{
+    if(now){ el.remove(); return; }
+    el.classList.remove('show'); setTimeout(()=>el.remove(),250);
+  });
+}
+function pill(code){
+  const k = clave(code);
+  if(!k) return `<span class="pill pend">Pendiente</span>`;
+  return `<span class="pill" style="background:${tint(k.color,.14)};color:${k.color}">${esc(k.simbolo)} · ${esc(k.nombre)}</span>`;
+}
+function bindBuscar(render){
+  const b=$app.querySelector('#buscar');
+  b.oninput=e=>{ state.buscar=e.target.value; const pos=e.target.selectionStart; render(); const nb=$app.querySelector('#buscar'); nb.focus(); nb.setSelectionRange(pos,pos); };
+}
+const coincide = e => { const f=state.buscar.trim().toLowerCase(); return !f || e.nombre.toLowerCase().includes(f) || e.cred.includes(f); };
+
+/* ===================== Rutas ===================== */
+const state = { dia: todayISO(), buscar:'', empTab:'activos', qVista:'resumen', hoyFiltro:'todos' };
+function route(){
+  const h = location.hash.slice(1) || 'hoy';
+  const i = h.indexOf('-'); const view = i>0 && h.startsWith('q-') ? 'q' : h; const arg = view==='q' ? h.slice(2) : null;
+  const tab = ['hoy','quincenas','empleados','ajustes'].includes(view) ? view : (view==='q'?'quincenas':'hoy');
+  document.getElementById('tabs').innerHTML = [['hoy','Hoy'],['quincenas','Quincenas'],['empleados','Empleados'],['ajustes','Ajustes']]
+    .map(([k,l])=>`<a href="#${k}" class="${k===tab?'on':''}">${svg(k,24,1.8)}${l}</a>`).join('');
+  closeSheet(true);
+  ({hoy:vHoy, quincenas:vQuincenas, q:()=>vQuincena(arg), empleados:vEmpleados, ajustes:vAjustes}[view] || vHoy)();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ===================== Vista: Hoy ===================== */
+function vHoy(){
+  const dia = state.dia;
+  const dom = esDomingo(dia);
+  const emps = db.empleados.filter(e=>activoEn(e,dia)).sort(byCred);
+  const hechos = emps.filter(e=>reg(dia,e.id)).length;
+  const q = quincenaDe(dia);
+  let lista = emps.filter(coincide);
+  if(state.hoyFiltro==='pend') lista = lista.filter(e=>!reg(dia,e.id));
+  const pct = emps.length ? Math.round(hechos/emps.length*100) : 0;
+  $app.innerHTML = `
+    <h1>Pase de lista</h1>
+    <p class="sub">${q ? `${esc(tituloQ(q))} · <a href="#q-${q.id}">${fmtRango(q.inicio,q.fin)}</a>` : 'Este día no está en ninguna quincena · <a href="#quincenas">crear una</a>'}</p>
+    <div class="datebar">
+      <button class="iconbtn" id="prev" aria-label="Día anterior">${svg('left',20)}</button>
+      <div class="card">${fmtLargo(dia)}${dia===todayISO()?'<span class="today-chip">Hoy</span>':''}
+        <input type="date" id="pick" value="${dia}" aria-label="Elegir fecha"></div>
+      <button class="iconbtn" id="next" aria-label="Día siguiente">${svg('right',20)}</button>
+    </div>
+    ${dom ? `<div class="banner">Domingo · día de descanso. No cuenta para la quincena; registra solo si alguien vino a trabajar.</div>` : `
+    <div class="card progress">
+      <div class="row"><div class="grow"><div class="big">${hechos}<span class="muted" style="font-size:18px"> / ${emps.length}</span></div>
+      <div class="muted small">registrados este día</div></div>
+      ${dia!==todayISO()?`<button class="btn plain" id="hoyBtn" style="padding:8px 12px">Ir a hoy</button>`:''}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${hechos<emps.length
+        ? `<button class="btn block" id="todos">${svg('check',20)} Marcar pendientes como asistencia</button>`
+        : `<div class="row small" style="color:#16a34a;font-weight:600">${svg('check',18)} Día completo</div>`}
+    </div>`}
+    <input class="search" id="buscar" placeholder="Buscar por nombre o No. de empleado" value="${esc(state.buscar)}" inputmode="search">
+    <div class="chips"><button class="chip ${state.hoyFiltro==='todos'?'on':''}" data-f="todos">Todos (${emps.length})</button><button class="chip ${state.hoyFiltro==='pend'?'on':''}" data-f="pend">Pendientes (${emps.length-hechos})</button></div>
+    <div class="list">${lista.map(e=>`
+      <button class="card item" data-id="${e.id}">
+        <div class="avatar">${iniciales(e.nombre)}</div>
+        <div class="grow"><div class="ellipsis" style="font-weight:600">${esc(e.nombre)}</div><div class="muted small">No. ${esc(e.cred)}</div></div>
+        ${pill(reg(dia,e.id))}
+      </button>`).join('') || `<div class="empty">${state.hoyFiltro==='pend'?'No hay pendientes.':'No hay empleados activos en esta fecha.'}</div>`}
+    </div>`;
+  const go = d => { state.dia=d; vHoy(); };
+  $app.querySelector('#prev').onclick=()=>go(addDays(dia,-1));
+  $app.querySelector('#next').onclick=()=>go(addDays(dia,1));
+  $app.querySelector('#pick').onchange=e=>e.target.value&&go(e.target.value);
+  const hb=$app.querySelector('#hoyBtn'); if(hb) hb.onclick=()=>go(todayISO());
+  const tb=$app.querySelector('#todos'); if(tb) tb.onclick=()=>{
+    const pend = emps.filter(e=>!reg(dia,e.id));
+    db.registros[dia]=db.registros[dia]||{}; pend.forEach(e=>{ db.registros[dia][e.id]='A'; });
+    save(); vibrar(); toast(`${pend.length} marcados con asistencia`); vHoy();
+  };
+  $app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ state.hoyFiltro=b.dataset.f; vHoy(); });
+  bindBuscar(vHoy);
+  $app.querySelectorAll('.item').forEach(el=>el.onclick=()=>sheetClave(el.dataset.id, dia, vHoy));
+}
+
+function sheetClave(empId, dia, after){
+  const e = db.empleados.find(x=>x.id===empId);
+  const actual = reg(dia,empId);
+  openSheet(`
+    <h2>${esc(e.nombre)}</h2>
+    <div class="muted small">${fmtLargo(dia)} · No. ${esc(e.cred)}</div>
+    <div class="claves">${db.claves.map(k=>`
+      <button class="clave ${actual===k.code?'sel':''}" data-c="${esc(k.code)}" style="background:${tint(k.color,.12)};color:${k.color}">
+        <span class="sym">${esc(k.simbolo)}</span><span>${esc(k.nombre)}</span></button>`).join('')}
+    </div>
+    ${actual?`<button class="btn plain block" id="quitar">Quitar registro</button>`:''}
+  `, sh=>{
+    sh.querySelectorAll('.clave').forEach(b=>b.onclick=()=>{ setReg(dia,empId,b.dataset.c); vibrar(); closeSheet(); after(); });
+    const q=sh.querySelector('#quitar'); if(q) q.onclick=()=>{ setReg(dia,empId,null); closeSheet(); after(); };
+  });
+}
+
+/* ===================== Vista: Quincenas ===================== */
+function vQuincenas(){
+  const qs = [...db.quincenas].sort((a,b)=>b.inicio.localeCompare(a.inicio));
+  const hoy = todayISO();
+  $app.innerHTML = `
+    <h1>Quincenas</h1>
+    <p class="sub">Tú decides cuándo empieza y termina cada una.</p>
+    <div class="list">${qs.map(q=>{
+      const r = resumenQuincena(q);
+      const comp = r.filas.filter(f=>f.completa).length;
+      const pext = r.filas.reduce((s,f)=>s+f.pext,0);
+      const enCurso = q.inicio<=hoy && q.fin>=hoy;
+      return `<a class="card qcard" href="#q-${q.id}">
+        <div class="row"><div class="grow"><div style="font-weight:700;font-size:17px">${esc(tituloQ(q))}</div>
+        <div class="muted small">${fmtRango(q.inicio,q.fin)} · ${r.dias.length} días · ${esc(q.contrato||'')}</div></div>
+        ${enCurso?'<span class="badge">En curso</span>':''}</div>
+        <div class="row small muted" style="margin-top:10px;gap:16px;flex-wrap:wrap"><span>${r.filas.length} empleados</span><span><span class="check" style="width:16px;height:16px">${svg('check',11,3)}</span> ${comp} completas</span><span>P. EXT: ${pext}</span></div>
+      </a>`;}).join('') || `<div class="empty">${svg('quincenas',56,1.5)}<div style="font-weight:600;color:var(--text)">Aún no hay quincenas</div><div class="small">Crea la primera con el botón +</div></div>`}
+    </div>
+    <button class="fab" id="nueva" aria-label="Nueva quincena">${svg('plus',26)}</button>`;
+  $app.querySelector('#nueva').onclick=()=>sheetQuincena();
+}
+
+function sheetQuincena(q){
+  const ult = [...db.quincenas].sort((a,b)=>b.fin.localeCompare(a.fin))[0];
+  const largo = ult ? rangoDias(ult.inicio,ult.fin).length : 16;
+  const ini = q ? q.inicio : (ult ? addDays(ult.fin,1) : todayISO());
+  const fin = q ? q.fin : addDays(ini,largo-1);
+  const base = q || {numero: ult?.numero ? Number(ult.numero)+1 : '', turno: ult?.turno||db.config.turno, contrato: ult?.contrato||db.config.contrato, clave: ult?.clave||db.config.clave};
+  openSheet(`
+    <h2>${q?'Editar quincena':'Nueva quincena'}</h2>
+    <div class="two"><div><label class="f">Nómina #</label><input class="in" id="qnum" inputmode="numeric" value="${esc(base.numero??'')}"></div>
+    <div><label class="f">Turno</label><input class="in" id="qtur" value="${esc(base.turno||'')}"></div></div>
+    <label class="f">Contrato</label><input class="in" id="qcon" value="${esc(base.contrato||'')}">
+    <label class="f">Clave</label><input class="in" id="qcla" value="${esc(base.clave||'')}">
+    <div class="two"><div><label class="f">Empieza</label><input class="in" type="date" id="qi" value="${ini}"></div>
+    <div><label class="f">Termina</label><input class="in" type="date" id="qf" value="${fin}"></div></div>
+    <div class="muted small" id="qd" style="margin-top:8px"></div>
+    <div class="actions">${q?'<button class="btn danger" id="qdel">Eliminar</button>':''}<button class="btn" id="qok">Guardar</button></div>
+  `, sh=>{
+    const val = s => sh.querySelector(s).value.trim();
+    const upd=()=>{ const a=val('#qi'),b=val('#qf'); if(!(a&&b&&b>=a)){ sh.querySelector('#qd').textContent='La fecha final debe ser igual o posterior a la inicial'; return; }
+      const ds=rangoDias(a,b); sh.querySelector('#qd').textContent = `${ds.length} días · ${ds.filter(d=>!esDomingo(d)).length} laborables (sin domingos)`; };
+    sh.querySelector('#qi').oninput=upd; sh.querySelector('#qf').oninput=upd; upd();
+    sh.querySelector('#qok').onclick=async()=>{
+      const datos = {numero:val('#qnum'), turno:val('#qtur'), contrato:val('#qcon'), clave:val('#qcla'), inicio:val('#qi'), fin:val('#qf')};
+      if(!datos.inicio||!datos.fin||datos.fin<datos.inicio) return toast('Revisa las fechas');
+      const choca = db.quincenas.find(x=>x.id!==q?.id && x.inicio<=datos.fin && x.fin>=datos.inicio);
+      if(choca && !(await confirmar(`Se empalma con ${tituloQ(choca)} (${fmtRango(choca.inicio,choca.fin)}). ¿Guardar de todos modos?`,'Guardar'))) return;
+      if(q){ Object.assign(q,datos); } else { q={id:uid(),nombre:'',ajustes:{},...datos}; db.quincenas.push(q); }
+      Object.assign(db.config,{turno:datos.turno,contrato:datos.contrato,clave:datos.clave});
+      save(); closeSheet(); location.hash='#q-'+q.id; route();
+    };
+    const d=sh.querySelector('#qdel'); if(d) d.onclick=async()=>{
+      if(!(await confirmar('¿Eliminar esta quincena? Las asistencias registradas por día no se borran.','Eliminar',true))) return;
+      db.quincenas=db.quincenas.filter(x=>x.id!==q.id); save(); closeSheet(); location.hash='#quincenas';
+    };
+  });
+}
+
+function vQuincena(id){
+  const q = db.quincenas.find(x=>x.id===id);
+  if(!q){ location.hash='#quincenas'; return; }
+  const {dias,filas} = resumenQuincena(q);
+  const visibles = filas.filter(f=>coincide(f.e));
+  const comp = filas.filter(f=>f.completa).length;
+  const pextTot = filas.reduce((s,f)=>s+f.pext,0);
+  const leyenda = `<div class="legend">${db.claves.map(k=>`<span class="pill" style="padding:4px 10px;background:${tint(k.color,.12)};color:${k.color}">${esc(k.simbolo)} ${esc(k.nombre)}</span>`).join('')}</div>`;
+  const totalHtml = f => f.completa ? `<span class="check" title="Quincena completa">${svg('check',14,3)}</span>` : `<b>${f.total}</b>`;
+  const resumen = `<div class="list">${visibles.map(f=>{
+      const extras = db.claves.filter(k=>!['A','PE'].includes(k.code) && f.cuenta[k.code]).map(k=>`<span class="tag" style="background:${tint(k.color,.12)};color:${k.color}">${f.cuenta[k.code]} ${esc(k.nombre.toLowerCase())}</span>`).join(' ');
+      return `<button class="card item ${f.baja?'baja':''}" data-emp="${f.e.id}">
+        <div class="grow"><div class="ellipsis" style="font-weight:600">${esc(f.e.nombre)}</div>
+          <div class="small muted" style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;align-items:center">No. ${esc(f.e.cred)} ${f.baja?'<span class="tag" style="background:#fed7aa;color:#9a3412">Baja</span>':''} ${extras} ${f.pend>0?`<span class="tag" style="background:var(--line)">${f.pend} sin registro</span>`:''}</div>
+          ${f.nota?`<div class="small muted ellipsis" style="margin-top:3px">📝 ${esc(f.nota)}</div>`:''}</div>
+        <div class="score">${totalHtml(f)}${f.pext?`<span class="pext">P.EXT ${f.pext}</span>`:''}<div class="small muted">${f.completa?'completa':'días'}</div></div>
+      </button>`;}).join('') || '<div class="empty">Sin resultados.</div>'}</div>`;
+  const tabla = `${leyenda}<div class="card tablewrap"><table class="grid">
+      <thead><tr><th class="name plainh">Empleado</th>${dias.map(d=>{const w=parse(d).getDay();return `<th class="${w===0?'sun':''}">${LETRA[w]}<br>${parse(d).getDate()}</th>`;}).join('')}<th class="tot">Total</th><th class="plainh">P. EXT</th></tr></thead>
+      <tbody>${visibles.map(f=>`<tr class="${f.baja?'baja':''}"><td class="name ellipsis">${esc(f.e.nombre)}</td>${dias.map(d=>{
+          const sun = esDomingo(d) ? 'sun':'';
+          if(!activoEn(f.e,d)) return `<td class="off ${sun}">·</td>`;
+          const k=clave(reg(d,f.e.id));
+          return `<td class="cell ${sun}" data-e="${f.e.id}" data-d="${d}" style="color:${k?k.color:'var(--line)'}">${k?esc(k.simbolo):(sun?'':'–')}</td>`;
+        }).join('')}<td class="tot">${totalHtml(f)}</td><td style="font-weight:800;color:#b91c1c">${f.pext||''}</td></tr>`).join('')}</tbody>
+    </table></div><p class="muted small">Toca una celda para corregirla. Los domingos (verde) no cuentan como día laborable.</p>`;
+  const reporte = `<div class="reporte"><p class="small muted" style="margin:0 0 10px">Esta es la imagen que le mandas a tu jefe. Se genera con todos los empleados de la quincena.</p>
+      <div id="repImg" class="card" style="padding:30px;text-align:center" ><span class="muted small">Generando imagen…</span></div>
+      <div class="actions"><button class="btn" id="compartir">${svg('share',20)} Compartir</button><button class="btn ghost" id="descImg">${svg('download',20)} Descargar</button></div></div>`;
+  $app.innerHTML = `
+    <div class="row" style="margin-top:4px"><a href="#quincenas" class="iconbtn" aria-label="Volver">${svg('back',20)}</a>
+      <div class="grow"></div><button class="iconbtn" id="edit" aria-label="Editar">${svg('edit',18)}</button></div>
+    <h1>${esc(tituloQ(q))}</h1>
+    <p class="sub">${fmtRango(q.inicio,q.fin)} · ${esc(q.turno||'')} · ${esc(q.contrato||'')} · ${esc(q.clave||'')}<br>${comp} de ${filas.length} completas · P. EXT total: ${pextTot}</p>
+    <div class="seg"><button data-v="resumen" class="${state.qVista==='resumen'?'on':''}">Resumen</button><button data-v="tabla" class="${state.qVista==='tabla'?'on':''}">Tabla</button><button data-v="reporte" class="${state.qVista==='reporte'?'on':''}">Reporte</button></div>
+    ${state.qVista!=='reporte'?`<input class="search" id="buscar" placeholder="Buscar por nombre o No. de empleado" value="${esc(state.buscar)}" inputmode="search">
+    <div class="row small muted" style="margin:0 4px 10px"><span class="grow">Por No. de empleado · toca un nombre para incapacidad o P. EXT</span><button class="btn plain" id="orden" style="padding:6px 10px;font-size:13px">${db.orden==='asc'?'Menor ↑':'Mayor ↓'}</button></div>`:''}
+    ${state.qVista==='resumen'?resumen:state.qVista==='tabla'?tabla:reporte}
+    ${state.qVista!=='reporte'?`<button class="btn ghost block" id="xls" style="margin-top:16px">${svg('download',20)} Exportar a Excel</button>`:''}`;
+  $app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ state.qVista=b.dataset.v; vQuincena(id); });
+  $app.querySelector('#edit').onclick=()=>sheetQuincena(q);
+  const ob=$app.querySelector('#orden'); if(ob) ob.onclick=()=>{ db.orden = db.orden==='asc'?'desc':'asc'; save(); vQuincena(id); };
+  const xb=$app.querySelector('#xls'); if(xb) xb.onclick=()=>exportar(q);
+  if($app.querySelector('#buscar')) bindBuscar(()=>vQuincena(id));
+  $app.querySelectorAll('[data-emp]').forEach(b=>b.onclick=()=>sheetEmpQuincena(q, db.empleados.find(e=>e.id===b.dataset.emp), ()=>vQuincena(id)));
+  $app.querySelectorAll('td.cell').forEach(td=>td.onclick=()=>sheetClave(td.dataset.e, td.dataset.d, ()=>vQuincena(id)));
+  $app.querySelectorAll('table.grid td.name').forEach((td,i)=>{ td.style.cursor='pointer'; td.onclick=()=>sheetEmpQuincena(q, visibles[i].e, ()=>vQuincena(id)); });
+  if(state.qVista==='reporte') montarReporte(q);
+}
+
+/* Hoja por empleado dentro de la quincena: incapacidad por rango, P. EXT adicional y nota */
+function sheetEmpQuincena(q, e, after){
+  const r = calcula(q,e); const aj = ajuste(q,e.id);
+  let extra = Number(aj.pext)||0;
+  const ini = e.alta>q.inicio ? e.alta : q.inicio, fin = e.baja && e.baja<q.fin ? e.baja : q.fin;
+  openSheet(`
+    <h2>${esc(e.nombre)}</h2>
+    <div class="muted small">No. ${esc(e.cred)} · ${esc(tituloQ(q))}</div>
+    <div class="stats"><div><b>${r.completa?'✓':r.total}</b><span>Días trab.</span></div><div><b>${r.cuenta.F||0}</b><span>Faltas</span></div>
+      <div><b>${r.cuenta.I||0}</b><span>Incapac.</span></div><div><b style="color:#b91c1c">${r.pext}</b><span>P. EXT</span></div></div>
+    <div class="box">
+      <div style="font-weight:700">P. EXT · pago extra</div>
+      <div class="small muted" style="margin:4px 0 10px">${r.pextDias} por días marcados con ◣. Aquí sumas o restas extras que no son de un día en particular.</div>
+      <div class="stepper"><button id="menos" aria-label="Restar">−</button><output id="pv">${extra}</output><button id="mas" aria-label="Sumar">+</button>
+      <span class="grow muted small" style="text-align:right">Total P. EXT: <b id="pt" style="color:#b91c1c">${r.pextDias+extra}</b></span></div>
+    </div>
+    <div class="box">
+      <div style="font-weight:700">Incapacidad</div>
+      <div class="small muted" style="margin:4px 0 4px">Marca con I todos los días del rango (los domingos se saltan).</div>
+      <div class="two"><div><label class="f">Desde</label><input class="in" type="date" id="idesde" min="${ini}" max="${fin}" value="${ini}"></div>
+      <div><label class="f">Hasta</label><input class="in" type="date" id="ihasta" min="${ini}" max="${fin}" value="${fin}"></div></div>
+      <button class="btn ghost block" id="aplicaI" style="margin-top:10px">Marcar incapacidad</button>
+    </div>
+    <label class="f">Nota (opcional)</label><input class="in" id="nota" placeholder="Ej. incapacidad IMSS folio…" value="${esc(aj.nota||'')}">
+    <div class="actions"><button class="btn" id="ok">Guardar</button></div>
+  `, sh=>{
+    const pinta=()=>{ sh.querySelector('#pv').textContent=extra; sh.querySelector('#pt').textContent=r.pextDias+extra; };
+    sh.querySelector('#menos').onclick=()=>{ extra--; pinta(); };
+    sh.querySelector('#mas').onclick=()=>{ extra++; pinta(); };
+    sh.querySelector('#aplicaI').onclick=async()=>{
+      const a=sh.querySelector('#idesde').value, b=sh.querySelector('#ihasta').value;
+      if(!a||!b||b<a) return toast('Revisa las fechas');
+      const ds = rangoDias(a,b).filter(d=>!esDomingo(d) && activoEn(e,d) && d>=q.inicio && d<=q.fin);
+      if(!(await confirmar(`¿Marcar ${ds.length} día(s) como incapacidad (${fmtCorto(a)} a ${fmtCorto(b)})?`,'Marcar'))) return;
+      ds.forEach(d=>{ db.registros[d]=db.registros[d]||{}; db.registros[d][e.id]='I'; });
+      aj.pext=extra; aj.nota=sh.querySelector('#nota').value.trim(); save(); closeSheet(); toast('Incapacidad registrada'); after();
+    };
+    sh.querySelector('#ok').onclick=()=>{ aj.pext=extra; aj.nota=sh.querySelector('#nota').value.trim(); save(); closeSheet(); toast('Guardado'); after(); };
+  });
+}
+
+/* ===================== Reporte en imagen ===================== */
+function dibujaReporte(q){
+  const {dias,filas} = resumenQuincena(q);
+  const S = 2, P = 28;
+  const W = {n:30, cred:66, nom:262, dia:27, tot:50, pext:50};
+  const rowH = 25, headH = 42, titleH = 84, footH = 78;
+  const tableW = W.n+W.cred+W.nom+dias.length*W.dia+W.tot+W.pext;
+  const width = P*2 + tableW;
+  const height = P + titleH + headH + filas.length*rowH + footH + P;
+  const cv = document.createElement('canvas'); cv.width=width*S; cv.height=height*S;
+  const c = cv.getContext('2d'); c.scale(S,S);
+  const F = (w,s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif`;
+  c.fillStyle='#fff'; c.fillRect(0,0,width,height);
+  // Encabezado
+  c.fillStyle='#0f172a'; c.font=F(800,22); c.textBaseline='alphabetic'; c.textAlign='left';
+  c.fillText('LAVA TAP LIMPIEZA', P, P+24);
+  c.textAlign='right'; c.fillText(tituloQ(q), width-P, P+24);
+  c.textAlign='left'; c.font=F(500,14); c.fillStyle='#334155';
+  const info = [['Turno',q.turno],['Contrato',q.contrato],['Clave',q.clave],['Periodo',fmtRango(q.inicio,q.fin)]].filter(x=>x[1]);
+  let x = P; info.forEach(([k,v])=>{ c.font=F(700,14); c.fillText(k+': ',x,P+54); x+=c.measureText(k+': ').width; c.font=F(500,14); c.fillText(v,x,P+54); x+=c.measureText(v).width+26; });
+  // Columnas
+  const y0 = P + titleH;
+  const cols = []; let cx = P;
+  const add = (key,w,label) => { cols.push({key,x:cx,w,label}); cx+=w; };
+  add('n',W.n,'#'); add('cred',W.cred,'No. Cred'); add('nom',W.nom,'Nombre');
+  dias.forEach(d=>add('d:'+d,W.dia,null)); add('tot',W.tot,'Total'); add('pext',W.pext,'P. EXT');
+  // Fondo de encabezado
+  cols.forEach(col=>{
+    let bg = '#e2e8f0';
+    if(col.key.startsWith('d:')) bg = esDomingo(col.key.slice(2)) ? '#86efac' : '#fbcfe8';
+    c.fillStyle=bg; c.fillRect(col.x,y0,col.w,headH);
+  });
+  // Filas
+  filas.forEach((f,i)=>{
+    const y = y0+headH+i*rowH;
+    c.fillStyle = f.baja ? '#fed7aa' : (i%2 ? '#f8fafc' : '#ffffff');
+    c.fillRect(P,y,tableW,rowH);
+  });
+  // Bandas verdes de domingo
+  cols.filter(col=>col.key.startsWith('d:') && esDomingo(col.key.slice(2))).forEach(col=>{
+    c.fillStyle='rgba(74,222,128,.45)'; c.fillRect(col.x,y0+headH,col.w,filas.length*rowH);
+  });
+  // Texto del encabezado
+  c.textAlign='center';
+  cols.forEach(col=>{
+    if(col.key.startsWith('d:')){
+      const d=col.key.slice(2); c.fillStyle='#831843'; if(esDomingo(d)) c.fillStyle='#14532d';
+      c.font=F(800,13); c.fillText(LETRA[parse(d).getDay()], col.x+col.w/2, y0+18);
+      c.font=F(600,12); c.fillText(String(parse(d).getDate()), col.x+col.w/2, y0+34);
+    } else {
+      c.fillStyle='#0f172a'; c.font=F(800,12);
+      if(col.key==='nom'){ c.textAlign='left'; c.fillText(col.label,col.x+8,y0+26); c.textAlign='center'; }
+      else c.fillText(col.label,col.x+col.w/2,y0+26);
+    }
+  });
+  // Celdas
+  const fit = (t,w) => { if(c.measureText(t).width<=w) return t; while(t.length>1 && c.measureText(t+'…').width>w) t=t.slice(0,-1); return t+'…'; };
+  filas.forEach((f,i)=>{
+    const y = y0+headH+i*rowH, mid = y+rowH/2+5;
+    cols.forEach(col=>{
+      if(col.key==='n'){ c.fillStyle='#64748b'; c.font=F(600,12); c.fillText(String(i+1),col.x+col.w/2,mid); }
+      else if(col.key==='cred'){ c.fillStyle='#0f172a'; c.font=F(700,13); c.fillText(f.e.cred,col.x+col.w/2,mid); }
+      else if(col.key==='nom'){ c.textAlign='left'; c.fillStyle='#0f172a'; c.font=F(500,13);
+        c.fillText(fit(f.e.nombre + (f.baja?'  (BAJA)':''), col.w-14), col.x+8, mid); c.textAlign='center'; }
+      else if(col.key==='tot'){
+        if(f.completa){ c.strokeStyle='#16a34a'; c.lineWidth=2.6; c.lineCap='round'; c.lineJoin='round'; c.beginPath();
+          const cx2=col.x+col.w/2; c.moveTo(cx2-8,y+rowH/2); c.lineTo(cx2-2,y+rowH/2+6); c.lineTo(cx2+9,y+rowH/2-7); c.stroke(); }
+        else { c.fillStyle='#0f172a'; c.font=F(800,14); c.fillText(String(f.total),col.x+col.w/2,mid); }
+      }
+      else if(col.key==='pext'){ if(f.pext){ c.fillStyle='#b91c1c'; c.font=F(800,14); c.fillText(String(f.pext),col.x+col.w/2,mid); } }
+      else {
+        const d = col.key.slice(2);
+        if(!activoEn(f.e,d)){ c.fillStyle='#cbd5e1'; c.font=F(600,12); c.fillText('—',col.x+col.w/2,mid); return; }
+        const k = clave(reg(d,f.e.id)); if(!k) return;
+        const m=5, x1=col.x+m, x2=col.x+col.w-m, y1=y+m, y2=y+rowH-m;
+        if(k.forma==='diag' || k.forma==='tri'){
+          if(k.forma==='tri'){ c.fillStyle='#b91c1c'; c.beginPath(); c.moveTo(x1,y2); c.lineTo(x2,y2); c.lineTo(x2,y1); c.closePath(); c.fill(); }
+          c.strokeStyle='#334155'; c.lineWidth=1.4; c.beginPath(); c.moveTo(x1,y2); c.lineTo(x2,y1); c.stroke();
+        } else { c.fillStyle=k.color; c.font=F(800,14); c.fillText(k.simbolo,col.x+col.w/2,mid); }
+      }
+    });
+  });
+  // Rejilla
+  c.strokeStyle='#cbd5e1'; c.lineWidth=1;
+  const yEnd = y0+headH+filas.length*rowH;
+  cols.forEach(col=>{ c.beginPath(); c.moveTo(col.x+.5,y0); c.lineTo(col.x+.5,yEnd); c.stroke(); });
+  c.beginPath(); c.moveTo(P+tableW-.5,y0); c.lineTo(P+tableW-.5,yEnd); c.stroke();
+  for(let i=0;i<=filas.length;i++){ const y=y0+headH+i*rowH; c.beginPath(); c.moveTo(P,y+.5); c.lineTo(P+tableW,y+.5); c.stroke(); }
+  c.beginPath(); c.moveTo(P,y0+.5); c.lineTo(P+tableW,y0+.5); c.stroke();
+  // Pie
+  const comp = filas.filter(f=>f.completa).length, pext = filas.reduce((s,f)=>s+f.pext,0), bajas = filas.filter(f=>f.baja).length;
+  c.textAlign='left'; c.fillStyle='#0f172a'; c.font=F(700,14);
+  c.fillText(`${filas.length} empleados · ${comp} quincenas completas · P. EXT total: ${pext}${bajas?` · ${bajas} baja(s)`:''}`, P, yEnd+28);
+  // Leyenda
+  let lx = P; const ly = yEnd+56; c.font=F(500,13);
+  const sw = (draw,label) => { draw(lx,ly-13); lx+=24; c.fillStyle='#334155'; c.fillText(label,lx,ly); lx+=c.measureText(label).width+22; };
+  sw((x,y)=>{ c.strokeStyle='#334155'; c.lineWidth=1.4; c.beginPath(); c.moveTo(x+2,y+16); c.lineTo(x+16,y+2); c.stroke(); },'Asistencia');
+  sw((x,y)=>{ c.fillStyle='#b91c1c'; c.beginPath(); c.moveTo(x+2,y+16); c.lineTo(x+16,y+16); c.lineTo(x+16,y+2); c.fill(); c.strokeStyle='#334155'; c.beginPath(); c.moveTo(x+2,y+16); c.lineTo(x+16,y+2); c.stroke(); },'Pago extra');
+  db.claves.filter(k=>k.forma==='texto').forEach(k=>sw((x,y)=>{ c.fillStyle=k.color; c.font=F(800,14); c.fillText(k.simbolo,x+3,y+14); c.font=F(500,13); }, k.nombre));
+  sw((x,y)=>{ c.strokeStyle='#16a34a'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x+2,y+9); c.lineTo(x+7,y+14); c.lineTo(x+16,y+3); c.stroke(); },'Quincena completa');
+  sw((x,y)=>{ c.fillStyle='rgba(74,222,128,.6)'; c.fillRect(x,y,16,16); },'Domingo');
+  c.textAlign='right'; c.fillStyle='#94a3b8'; c.font=F(500,12); c.fillText('Generado el '+fmtLargo(todayISO()).toLowerCase()+' '+new Date().getFullYear(), width-P, yEnd+28);
+  return cv;
+}
+let repBlob = null;
+function montarReporte(q){
+  const host = $app.querySelector('#repImg');
+  setTimeout(()=>{
+    const cv = dibujaReporte(q);
+    cv.toBlob(b=>{
+      repBlob = b;
+      const url = URL.createObjectURL(b);
+      host.outerHTML = `<a href="${url}" target="_blank" rel="noopener"><img id="repImg" src="${url}" alt="Reporte ${esc(tituloQ(q))}"></a>`;
+    },'image/png');
+  },30);
+  const nombre = `${tituloQ(q).replace('#','')} ${q.inicio} a ${q.fin}.png`.replace(/\s+/g,' ');
+  $app.querySelector('#descImg').onclick=()=>{
+    if(!repBlob) return toast('Un momento, generando…');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(repBlob); a.download=nombre; document.body.append(a); a.click(); a.remove();
+    toast('Imagen descargada');
+  };
+  $app.querySelector('#compartir').onclick=async()=>{
+    if(!repBlob) return toast('Un momento, generando…');
+    const file = new File([repBlob], nombre, {type:'image/png'});
+    try{
+      if(navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file], title:tituloQ(q)});
+      else { toast('Tu navegador no permite compartir; usa Descargar'); }
+    }catch(e){ if(e && e.name!=='AbortError') toast('No se pudo compartir; usa Descargar'); }
+  };
+}
+
+/* ===================== Excel ===================== */
+function exportar(q){
+  if(!window.XLSX) return toast('Necesitas internet la primera vez para exportar');
+  const {dias,filas} = resumenQuincena(q);
+  const aoa = [
+    ['LAVA TAP LIMPIEZA — '+tituloQ(q)],
+    [`Turno: ${q.turno||''}`,'',`Contrato: ${q.contrato||''}`,'',`Clave: ${q.clave||''}`,'',`Periodo: ${fmtRango(q.inicio,q.fin)}`],
+    [],
+    ['#','No. Cred','Nombre',...dias.map(d=>LETRA[parse(d).getDay()]),'Total','P. EXT','Quincena completa','Nota'],
+    ['','','',...dias.map(d=>parse(d).getDate()),'','','',''],
+    ...filas.map((f,i)=>[i+1, isNaN(+f.e.cred)?f.e.cred:+f.e.cred, f.e.nombre+(f.baja?' (BAJA)':''),
+      ...dias.map(d=>{ if(!activoEn(f.e,d)) return ''; const k=clave(reg(d,f.e.id)); return k?k.simbolo:''; }),
+      f.total, f.pext||'', f.completa?'✓':'', f.nota])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:4},{wch:9},{wch:36},...dias.map(()=>({wch:4})),{wch:7},{wch:7},{wch:10},{wch:30}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Quincena');
+  const ley = [['Clave','Significado','Símbolo','Días trabajados que suma','Suma a P. EXT','Quita la palomita'], ...db.claves.map(k=>[k.code,k.nombre,k.simbolo,k.peso,k.extra||0,k.rompe?'Sí':'No'])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ley), 'Claves');
+  XLSX.writeFile(wb, `${tituloQ(q).replace('#','')} ${q.inicio} a ${q.fin}.xlsx`);
+  toast('Excel descargado');
+}
+
+/* ===================== Vista: Empleados ===================== */
+function vEmpleados(){
+  const activos = db.empleados.filter(e=>!e.baja).sort(byCred);
+  const bajas = db.empleados.filter(e=>e.baja).sort(byCred);
+  const lista = (state.empTab==='activos'?activos:bajas).filter(coincide);
+  $app.innerHTML = `
+    <h1>Empleados</h1>
+    <p class="sub">${activos.length} activos · ${bajas.length} dados de baja</p>
+    <div class="seg"><button data-t="activos" class="${state.empTab==='activos'?'on':''}">Activos</button><button data-t="bajas" class="${state.empTab==='bajas'?'on':''}">Bajas</button></div>
+    <input class="search" id="buscar" placeholder="Buscar por nombre o No. de empleado" value="${esc(state.buscar)}" inputmode="search">
+    <div class="list">${lista.map(e=>`
+      <button class="card item" data-id="${e.id}">
+        <div class="avatar" ${e.baja?'style="background:#fed7aa;color:#9a3412"':''}>${iniciales(e.nombre)}</div>
+        <div class="grow"><div class="ellipsis" style="font-weight:600">${esc(e.nombre)}</div>
+        <div class="muted small">No. ${esc(e.cred)} · ${e.baja?`Último día ${fmtCorto(e.baja)} ${parse(e.baja).getFullYear()}`:`Desde ${fmtCorto(e.alta)} ${parse(e.alta).getFullYear()}`}</div></div>
+        ${svg('right',18)}
+      </button>`).join('') || `<div class="empty">${state.empTab==='activos'?'No hay empleados activos.':'Nadie se ha dado de baja.'}</div>`}
+    </div>
+    <button class="fab" id="alta" aria-label="Alta de empleado">${svg('plus',26)}</button>`;
+  $app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ state.empTab=b.dataset.t; vEmpleados(); });
+  bindBuscar(vEmpleados);
+  $app.querySelectorAll('.item').forEach(el=>el.onclick=()=>sheetEmpleado(db.empleados.find(x=>x.id===el.dataset.id)));
+  $app.querySelector('#alta').onclick=()=>sheetEmpleado(null);
+}
+
+function sheetEmpleado(e){
+  const nuevo = !e;
+  openSheet(`
+    <h2>${nuevo?'Alta de empleado':esc(e.nombre)}</h2>
+    ${nuevo?'':`<div class="muted small">${e.baja?'Dado de baja · último día '+fmtLargo(e.baja):'Activo'}</div>`}
+    <label class="f">No. de empleado (credencial)</label><input class="in" id="ec" inputmode="numeric" value="${esc(e?.cred||'')}">
+    <label class="f">Nombre completo</label><input class="in" id="en" placeholder="Apellidos y nombre" value="${esc(e?.nombre||'')}">
+    <label class="f">Fecha de ingreso</label><input class="in" type="date" id="ea" value="${e?.alta||todayISO()}">
+    ${nuevo?'':`<label class="f">Fecha de baja (último día que trabajó)</label><input class="in" type="date" id="eb" value="${e.baja||''}">`}
+    <div class="actions"><button class="btn" id="eok">${nuevo?'Dar de alta':'Guardar'}</button></div>
+    ${nuevo?'':`<div class="actions">
+      ${e.baja?'<button class="btn ghost" id="react">Reactivar</button>':'<button class="btn ghost" id="bajaHoy">Dar de baja hoy</button>'}
+      <button class="btn danger" id="borrar">Eliminar</button></div>`}
+  `, sh=>{
+    const v = s => sh.querySelector(s)?.value.trim();
+    sh.querySelector('#eok').onclick=()=>{
+      const cred=v('#ec'), nombre=v('#en'), alta=v('#ea'), baja = nuevo?null:(v('#eb')||null);
+      if(!cred||!nombre||!alta) return toast('Llena No. de empleado, nombre y fecha de ingreso');
+      if(db.empleados.some(x=>x.cred===cred && x.id!==e?.id)) return toast('Ese No. de empleado ya existe');
+      if(baja && baja<alta) return toast('La baja no puede ser antes del ingreso');
+      if(nuevo) db.empleados.push({id:uid(),cred,nombre,alta,baja:null});
+      else Object.assign(e,{cred,nombre,alta,baja});
+      save(); closeSheet(); toast(nuevo?'Empleado dado de alta':'Cambios guardados'); vEmpleados();
+    };
+    if(nuevo) return;
+    const bh=sh.querySelector('#bajaHoy'); if(bh) bh.onclick=()=>{ e.baja=todayISO(); save(); closeSheet(); toast('Baja registrada · hoy es su último día en la lista'); vEmpleados(); };
+    const re=sh.querySelector('#react'); if(re) re.onclick=()=>{ e.baja=null; save(); closeSheet(); toast('Empleado reactivado'); state.empTab='activos'; vEmpleados(); };
+    sh.querySelector('#borrar').onclick=async()=>{
+      if(!(await confirmar(`¿Eliminar a ${e.nombre} y todo su historial? Si solo dejó de trabajar, mejor usa "Dar de baja".`,'Eliminar',true))) return;
+      db.empleados=db.empleados.filter(x=>x.id!==e.id);
+      Object.values(db.registros).forEach(r=>delete r[e.id]);
+      save(); closeSheet(); toast('Empleado eliminado'); vEmpleados();
+    };
+  });
+}
+
+/* ===================== Vista: Ajustes ===================== */
+function vAjustes(){
+  $app.innerHTML = `
+    <h1>Ajustes</h1>
+    <p class="sub">Claves de asistencia, orden y respaldo de tus datos.</p>
+    <div class="section-title">Claves de asistencia</div>
+    <div class="list">${db.claves.map(k=>`
+      <button class="card item" data-c="${esc(k.code)}">
+        <div class="avatar" style="background:${tint(k.color,.14)};color:${k.color};font-size:18px">${esc(k.simbolo)}</div>
+        <div class="grow"><div style="font-weight:600">${esc(k.nombre)} <span class="muted small">(${esc(k.code)})</span></div>
+        <div class="muted small">Suma ${k.peso} día${k.peso==1?'':'s'}${k.extra?` · +${k.extra} P. EXT`:''}${k.rompe?' · quita la palomita':''}</div></div>${svg('right',18)}
+      </button>`).join('')}
+      <button class="btn plain block" id="nuevaClave">${svg('plus',18)} Agregar clave</button>
+    </div>
+    <div class="section-title">Orden de las listas</div>
+    <div class="seg"><button data-o="desc" class="${db.orden!=='asc'?'on':''}">No. mayor a menor</button><button data-o="asc" class="${db.orden==='asc'?'on':''}">Menor a mayor</button></div>
+    <div class="section-title">Respaldo</div>
+    <div class="card" style="padding:16px">
+      <p class="small muted" style="margin:0 0 12px">Tus datos viven solo en este celular. Descarga un respaldo al cerrar cada quincena y guárdalo en Drive o mándatelo por WhatsApp.</p>
+      <div class="actions" style="margin-top:0"><button class="btn ghost" id="resp">${svg('download',18)} Descargar respaldo</button>
+      <label class="btn plain" style="margin:0">Restaurar<input type="file" id="rest" accept=".json,application/json" hidden></label></div>
+    </div>
+    <p class="muted small" style="text-align:center;margin-top:24px">Asistencia Lava Tap · v2 · ${db.empleados.length} empleados</p>`;
+  $app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>sheetClaveEdit(clave(b.dataset.c)));
+  $app.querySelector('#nuevaClave').onclick=()=>sheetClaveEdit(null);
+  $app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ db.orden=b.dataset.o; save(); vAjustes(); });
+  $app.querySelector('#resp').onclick=()=>{
+    const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`respaldo-asistencia-${todayISO()}.json`; document.body.append(a); a.click(); a.remove();
+    toast('Respaldo descargado');
+  };
+  $app.querySelector('#rest').onchange=async ev=>{
+    const f=ev.target.files[0]; if(!f) return;
+    try{
+      const data=JSON.parse(await f.text());
+      if(!Array.isArray(data.empleados)||typeof data.registros!=='object') throw 0;
+      if(!(await confirmar('Esto reemplaza todos los datos actuales por los del respaldo. ¿Continuar?','Restaurar',true))) return;
+      db=migrar(data); save(); toast('Respaldo restaurado'); vAjustes();
+    }catch(e){ toast('Ese archivo no es un respaldo válido'); }
+  };
+}
+
+function sheetClaveEdit(k){
+  const nuevo=!k; let color = k?.color || PALETTE[db.claves.length % PALETTE.length];
+  const usada = k && Object.values(db.registros).some(r=>Object.values(r).includes(k.code));
+  openSheet(`
+    <h2>${nuevo?'Nueva clave':'Editar clave'}</h2>
+    <div class="two"><div><label class="f">Clave</label><input class="in" id="kc" maxlength="3" value="${esc(k?.code||'')}" ${usada?'disabled':''}></div>
+    <div><label class="f">Símbolo en la tabla</label><input class="in" id="ks" maxlength="3" value="${esc(k?.simbolo||'')}"></div></div>
+    <label class="f">Significado</label><input class="in" id="kn" placeholder="Ej. Permiso" value="${esc(k?.nombre||'')}">
+    <div class="two"><div><label class="f">Días trabajados que suma</label><input class="in" id="kp" type="number" step="0.5" min="0" value="${k?.peso??0}"></div>
+    <div><label class="f">Suma a P. EXT</label><input class="in" id="ke" type="number" step="0.5" min="0" value="${k?.extra??0}"></div></div>
+    <div class="toggle"><span>Quita la palomita de quincena completa</span><input type="checkbox" id="kr" ${k?.rompe?'checked':''}></div>
+    <label class="f">Color</label><div class="swatches">${PALETTE.map(c=>`<button class="swatch ${c===color?'sel':''}" data-col="${c}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
+    <div class="actions">${!nuevo&&!usada?'<button class="btn danger" id="kdel">Eliminar</button>':''}<button class="btn" id="kok">Guardar</button></div>
+    ${usada?'<p class="muted small">Esta clave ya se usó, por eso no puedes cambiar su código ni eliminarla.</p>':''}
+  `, sh=>{
+    sh.querySelectorAll('.swatch').forEach(s=>s.onclick=()=>{ color=s.dataset.col; sh.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('sel',x===s)); });
+    sh.querySelector('#kok').onclick=()=>{
+      const code=sh.querySelector('#kc').value.trim().toUpperCase(), simbolo=sh.querySelector('#ks').value.trim()||code,
+            nombre=sh.querySelector('#kn').value.trim(), peso=Number(sh.querySelector('#kp').value)||0,
+            extra=Number(sh.querySelector('#ke').value)||0, rompe=sh.querySelector('#kr').checked;
+      if(!code||!nombre) return toast('Llena la clave y su significado');
+      if(db.claves.some(x=>x.code===code && x!==k)) return toast('Esa clave ya existe');
+      if(nuevo) db.claves.push({code,nombre,simbolo,color,peso,extra,rompe,forma:'texto'}); else Object.assign(k,{code,nombre,simbolo,color,peso,extra,rompe});
+      save(); closeSheet(); vAjustes();
+    };
+    const d=sh.querySelector('#kdel'); if(d) d.onclick=()=>{ db.claves=db.claves.filter(x=>x!==k); save(); closeSheet(); vAjustes(); };
+  });
+}
+
+/* ===================== Arranque ===================== */
+route();
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
